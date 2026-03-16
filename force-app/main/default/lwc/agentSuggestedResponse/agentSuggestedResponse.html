@@ -17,26 +17,58 @@
       </div>
     </div>
     <div slot="actions">
-      <template lwc:if={hasResult}>
+      <div class="actions-row">
+        <!-- Model Picker -->
+        <div class="model-picker-wrap">
+          <button class={modelBtnClass} onclick={handleModelPickerToggle} title="Switch AI model">
+            <img src={selectedModelLogo} alt="" class={selectedModelLogoClass} aria-hidden="true" />
+          </button>
+
+          <template lwc:if={isModelPickerOpen}>
+            <div class="model-picker-backdrop" onclick={handleModelPickerClose}></div>
+            <div class="model-picker-popover">
+              <div class="model-picker-header">Choose Model</div>
+              <template for:each={modelOptions} for:item="m">
+                <button key={m.id} class={m.itemClass} data-model-id={m.id} onclick={handleModelSelect}>
+                  <span class="model-item-check">
+                    <template lwc:if={m.isActive}>
+                      <svg viewBox="0 0 16 16" fill="none" class="check-icon" aria-hidden="true">
+                        <path d="M3 8l3.5 3.5L13 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </template>
+                  </span>
+                  <img src={m.logo} alt="" class={m.logoClass} aria-hidden="true" />
+                  <span class="model-item-label">{m.label}</span>
+                  <template lwc:if={m.premium}>
+                    <span class="model-premium-badge">$</span>
+                  </template>
+                </button>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <template lwc:if={hasResult}>
+          <lightning-button
+            label="🔄 Revise"
+            title="Revise the generated email with custom instructions"
+            onclick={handleRevise}
+            disabled={isLoading}
+            variant="neutral"
+            class="revise-button slds-m-right_x-small"
+          >
+          </lightning-button>
+        </template>
         <lightning-button
-          label="🔄 Revise"
-          title="Revise the generated email with custom instructions"
-          onclick={handleRevise}
+          label="✨ Generate"
+          title="Generate AI-suggested email response"
+          onclick={handleGenerate}
           disabled={isLoading}
-          variant="neutral"
-          class="revise-button slds-m-right_x-small"
+          variant="brand"
+          class="generate-button"
         >
         </lightning-button>
-      </template>
-      <lightning-button
-        label="✨ Generate"
-        title="Generate AI-suggested email response"
-        onclick={handleGenerate}
-        disabled={isLoading}
-        variant="brand"
-        class="generate-button"
-      >
-      </lightning-button>
+      </div>
     </div>
 
     <div class="slds-p-around_medium">
@@ -157,7 +189,7 @@
             <lightning-icon icon-name="utility:close" alternative-text="Close"></lightning-icon>
           </button>
           <h2 id="revise-modal-heading" class="slds-modal__title slds-hyphenate">
-            🔄 Revise Email
+            Revise Email
           </h2>
         </header>
         <div class="slds-modal__content slds-p-around_medium">
@@ -183,7 +215,7 @@
           >
           </lightning-button>
           <lightning-button
-            label="🔄 Apply Revision"
+            label="Apply Revision"
             title="Regenerate email with your instructions"
             onclick={handleApplyRevision}
             variant="brand"

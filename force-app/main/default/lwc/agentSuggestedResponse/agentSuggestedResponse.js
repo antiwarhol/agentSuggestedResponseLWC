@@ -2,6 +2,26 @@ import { LightningElement, api, track } from 'lwc';
 import generateEmailResponse from '@salesforce/apex/AgentSuggestedResponseController.generateEmailResponse';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import AGENTFORCE_ICON from '@salesforce/resourceUrl/AgentforceRGBIcon';
+import GEMINI_LOGO from '@salesforce/resourceUrl/Gemini';
+import OPENAI_LOGO from '@salesforce/resourceUrl/OpenAI';
+import CLAUDE_LOGO from '@salesforce/resourceUrl/Claude';
+
+const MODELS = [
+  { id: 'sfdc_ai__DefaultVertexAIGemini30Flash',          label: 'Gemini Flash 3.0', logoKey: 'gemini', premium: false },
+  { id: 'sfdc_ai__DefaultVertexAIGeminiPro30',            label: 'Gemini Pro 3.0',   logoKey: 'gemini', premium: false },
+  { id: 'sfdc_ai__DefaultGPT5',                           label: 'GPT-5',            logoKey: 'openai', premium: false },
+  { id: 'sfdc_ai__DefaultGPT52',                          label: 'GPT-5.2',          logoKey: 'openai', premium: false },
+  { id: 'sfdc_ai__DefaultBedrockAnthropicClaude45Sonnet', label: 'Sonnet 4.5',       logoKey: 'claude', premium: false },
+  { id: 'sfdc_ai__DefaultBedrockAnthropicClaude45Opus',   label: 'Opus 4.5',         logoKey: 'claude', premium: true  }
+];
+
+const LOGO_MAP = {
+  gemini: GEMINI_LOGO,
+  openai: OPENAI_LOGO,
+  claude: CLAUDE_LOGO
+};
+
+const DEFAULT_MODEL = MODELS[0].id;
 
 export default class AgentSuggestedResponse extends LightningElement {
   @api recordId;
@@ -14,6 +34,8 @@ export default class AgentSuggestedResponse extends LightningElement {
   @track currentLoadingMessage = '';
   @track showReviseModal = false;
   @track revisionPromptText = '';
+  @track selectedModelId = DEFAULT_MODEL;
+  @track isModelPickerOpen = false;
 
   agentforceIcon = AGENTFORCE_ICON;
 
@@ -103,6 +125,7 @@ export default class AgentSuggestedResponse extends LightningElement {
     generateEmailResponse({
       caseId: this.recordId,
       revisionPrompt: revisionPrompt || null,
+      modelName: this.selectedModelId,
     })
       .then((result) => {
         if (result.error) {
@@ -211,6 +234,53 @@ export default class AgentSuggestedResponse extends LightningElement {
     return (tmp.textContent || tmp.innerText || '')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
+  }
+
+  // ─── Model Picker ──────────────────────────────────────
+
+  get modelOptions() {
+    return MODELS.map((m) => ({
+      ...m,
+      logo: LOGO_MAP[m.logoKey],
+      isActive: m.id === this.selectedModelId,
+      itemClass: 'model-item' + (m.id === this.selectedModelId ? ' model-item-active' : ''),
+      logoClass: 'model-logo' + (m.logoKey === 'openai' ? ' model-logo-openai' : '')
+    }));
+  }
+
+  get modelBtnClass() {
+    return 'model-btn' + (this.isModelPickerOpen ? ' model-btn-open' : '');
+  }
+
+  get selectedModelLogo() {
+    const model = MODELS.find((m) => m.id === this.selectedModelId);
+    return model ? LOGO_MAP[model.logoKey] : LOGO_MAP[MODELS[0].logoKey];
+  }
+
+  get selectedModelLogoClass() {
+    const model = MODELS.find((m) => m.id === this.selectedModelId);
+    const key = model ? model.logoKey : MODELS[0].logoKey;
+    return 'model-btn-logo' + (key === 'openai' ? ' model-btn-logo-openai' : '');
+  }
+
+  handleModelPickerToggle(event) {
+    event.stopPropagation();
+    this.isModelPickerOpen = !this.isModelPickerOpen;
+  }
+
+  handleModelPickerClose() {
+    this.isModelPickerOpen = false;
+  }
+
+  handleModelSelect(event) {
+    event.stopPropagation();
+    const newModelId = event.currentTarget.dataset.modelId;
+    if (!newModelId || newModelId === this.selectedModelId) {
+      this.isModelPickerOpen = false;
+      return;
+    }
+    this.selectedModelId = newModelId;
+    this.isModelPickerOpen = false;
   }
 
   get isLoadingWithoutResult() {

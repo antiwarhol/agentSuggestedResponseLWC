@@ -71,13 +71,14 @@ private class AgentSuggestedResponseControllerTest {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
       caseId,
+      null,
       null
     );
     Test.stopTest();
 
     System.assertNotEquals(null, result, 'Result should not be null');
     if (String.isNotBlank(result.error)) {
-      System.debug('AI returned error (may occur if Agentforce not enabled): ' + result.error);
+      System.debug('AI returned error (may occur if Einstein not enabled): ' + result.error);
     } else {
       System.assert(String.isNotBlank(result.emailBody), 'Email body should be populated');
       System.assertEquals('Jane Doe', result.contactName, 'Contact name should match');
@@ -89,6 +90,7 @@ private class AgentSuggestedResponseControllerTest {
   static void testGenerateEmailResponse_nullCaseId() {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
+      null,
       null,
       null
     );
@@ -104,6 +106,7 @@ private class AgentSuggestedResponseControllerTest {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
       '',
+      null,
       null
     );
     Test.stopTest();
@@ -117,6 +120,7 @@ private class AgentSuggestedResponseControllerTest {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
       '500000000000000AAA',
+      null,
       null
     );
     Test.stopTest();
@@ -140,6 +144,7 @@ private class AgentSuggestedResponseControllerTest {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
       caseId,
+      null,
       null
     );
     Test.stopTest();
@@ -164,7 +169,8 @@ private class AgentSuggestedResponseControllerTest {
     Test.startTest();
     AgentSuggestedResponseController.EmailResponseResult result = AgentSuggestedResponseController.generateEmailResponse(
       caseId,
-      'make the email more friendly and be more detailed please'
+      'make the email more friendly and be more detailed please',
+      null
     );
     Test.stopTest();
 

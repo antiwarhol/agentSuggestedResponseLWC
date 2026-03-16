@@ -14,7 +14,8 @@ public with sharing class AgentSuggestedResponseController {
   @AuraEnabled(cacheable=false)
   public static EmailResponseResult generateEmailResponse(
     String caseId,
-    String revisionPrompt
+    String revisionPrompt,
+    String modelName
   ) {
     EmailResponseResult result = new EmailResponseResult();
 
@@ -64,14 +65,14 @@ public with sharing class AgentSuggestedResponseController {
       caseData.caseComments = queryCaseComments(caseId);
 
       String promptText = buildEmailPrompt(caseData, revisionPrompt);
-      String emailBody = callModelsAPI(promptText);
+      String emailBody = callModelsAPI(promptText, modelName);
 
       if (String.isNotBlank(emailBody) && !emailBody.startsWith('<p>Error')) {
         result.emailBody = emailBody;
       } else {
         result.error = String.isNotBlank(emailBody)
           ? emailBody.replaceAll('<[^>]+>', '').trim()
-          : 'No response received from AI. Please verify Agentforce is enabled.';
+          : 'No response received from AI. Please verify Einstein Generative AI is enabled.';
       }
     } catch (Exception e) {
       System.debug(
@@ -351,11 +352,11 @@ public with sharing class AgentSuggestedResponseController {
     return String.isNotBlank(value) ? value : 'N/A';
   }
 
-  private static String callModelsAPI(String promptText) {
+  private static String callModelsAPI(String promptText, String selectedModel) {
     try {
-      String modelName = 'sfdc_ai__DefaultVertexAIGemini30Flash';
+      String resolvedModel = String.isNotBlank(selectedModel) ? selectedModel : 'sfdc_ai__DefaultVertexAIGemini30Flash';
       aiplatform.ModelsAPI.createGenerations_Request request = new aiplatform.ModelsAPI.createGenerations_Request();
-      request.modelName = modelName;
+      request.modelName = resolvedModel;
 
       aiplatform.ModelsAPI_GenerationRequest requestBody = new aiplatform.ModelsAPI_GenerationRequest();
       request.body = requestBody;
@@ -369,13 +370,13 @@ public with sharing class AgentSuggestedResponseController {
       if (response.Code200 != null && response.Code200.generation != null) {
         return response.Code200.generation.generatedText;
       }
-      return 'No response received from AI. Please verify Agentforce is enabled.';
+      return 'No response received from AI. Please verify Einstein Generative AI is enabled.';
     } catch (aiplatform.ModelsAPI.createGenerations_ResponseException e) {
       System.debug(
         LoggingLevel.ERROR,
         'Models API Response Exception: ' + e.getMessage()
       );
-      return '<p>Error: ' + e.getMessage() + '. Ensure Agentforce is enabled in Setup.</p>';
+      return '<p>Error: ' + e.getMessage() + '. Ensure Einstein AI is enabled in Setup.</p>';
     } catch (Exception e) {
       System.debug(LoggingLevel.ERROR, 'Models API Error: ' + e.getMessage());
       return '<p>Error: ' + e.getMessage() + '</p>';

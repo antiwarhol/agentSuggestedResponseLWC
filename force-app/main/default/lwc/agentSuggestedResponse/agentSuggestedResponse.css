@@ -1,0 +1,240 @@
+/* ── Header (aligned with meetingCommandCenter pattern) ── */
+.custom-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-icon-container {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: linear-gradient(135deg, #b60754 0%, #8a0540 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(182, 7, 84, 0.25);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  --slds-c-icon-color-foreground-default: white;
+}
+
+.title-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  color: #080707;
+}
+
+.powered-by {
+  font-size: 0.75rem;
+  color: #706e6b;
+  margin-top: 0.125rem;
+}
+
+/* ── Loading State (Agentforce icon + spinner) ── */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  position: relative;
+}
+
+.agentforce-icon {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 1.5rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+.spinner {
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #0176d3;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  font-size: 1rem;
+  color: #706e6b;
+  font-weight: 500;
+}
+
+/* ── Empty State ── */
+.empty-state-text {
+  color: #706e6b;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Very subtle "Show last response" link - appears when cache exists after refresh */
+.show-cached-link {
+  background: none;
+  border: none;
+  color: #b0adab;
+  font-size: 0.75rem;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 0;
+}
+.show-cached-link:hover {
+  color: #0176d3;
+  text-decoration: underline;
+}
+
+/* ── Result Section (wrapper for revise overlay) ── */
+.result-wrapper {
+  position: relative;
+}
+
+.result-content--blurred {
+  filter: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.revise-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.5);
+  z-index: 10;
+  border-radius: 12px;
+}
+
+.revise-spinner {
+  border: 4px solid rgba(1, 118, 211, 0.2);
+  border-top-color: #0176d3;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+.result-container {
+  margin-top: 0.5rem;
+}
+
+/* ── Result inner: 10% margin on sides for To:, email card, copy button, disclaimer ── */
+.result-inner {
+  margin: 0 10%;
+  text-align: left;
+}
+
+.result-actions {
+  justify-content: flex-start;
+}
+
+.email-card-wrapper {
+  max-width: 100%;
+}
+
+/* ── Copy button with spacing between icon and text ── */
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-button-icon {
+  flex-shrink: 0;
+}
+
+.contact-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #706e6b;
+  font-size: 0.875rem;
+}
+
+.contact-icon {
+  --slds-c-icon-color-foreground: #0176d3;
+}
+
+.email-body-card {
+  background: linear-gradient(135deg, #f9f9f9 0%, #ffffff 100%);
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  min-height: 120px;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  padding: 1.25rem 2rem;
+  max-width: 100%;
+}
+
+.email-body-display {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ── Buttons ── */
+.generate-button,
+.revise-button {
+  font-weight: 600;
+}
+
+/* ── AI Disclaimer ── */
+.ai-disclaimer {
+  background: #f3f2f2;
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid #c9c7c5;
+}
+
+.disclaimer-icon {
+  color: #706e6b;
+}
+
+.disclaimer-text {
+  font-size: 0.8125rem;
+  color: #3e3e3c;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Revise Modal (in-LWC overlay) ── */
+.slds-modal__container {
+  max-width: 32rem;
+}

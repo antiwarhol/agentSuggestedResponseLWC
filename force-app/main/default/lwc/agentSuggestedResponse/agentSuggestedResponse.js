@@ -1,0 +1,257 @@
+import { LightningElement, api, track } from 'lwc';
+import generateEmailResponse from '@salesforce/apex/AgentSuggestedResponseController.generateEmailResponse';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import AGENTFORCE_ICON from '@salesforce/resourceUrl/AgentforceRGBIcon';
+
+export default class AgentSuggestedResponse extends LightningElement {
+  @api recordId;
+
+  @track emailBody = '';
+  @track contactName = '';
+  @track contactEmail = '';
+  @track errorMessage = '';
+  @track isLoading = false;
+  @track currentLoadingMessage = '';
+  @track showReviseModal = false;
+  @track revisionPromptText = '';
+
+  agentforceIcon = AGENTFORCE_ICON;
+
+  loadingMessages = [
+    'Analyzing case with Agentforce...',
+    'Reviewing Chatter and emails...',
+    'Generating response...',
+  ];
+  loadingMessageInterval = null;
+  loadingMessageIndex = 0;
+
+  CACHE_KEY_PREFIX = 'agentSuggestedResponse_cache_';
+
+  disconnectedCallback() {
+    this.stopLoadingMessages();
+  }
+
+  startLoadingMessages() {
+    this.loadingMessageIndex = 0;
+    this.currentLoadingMessage = this.loadingMessages[this.loadingMessageIndex];
+
+    this.loadingMessageInterval = setInterval(() => {
+      this.loadingMessageIndex =
+        (this.loadingMessageIndex + 1) % this.loadingMessages.length;
+      this.currentLoadingMessage =
+        this.loadingMessages[this.loadingMessageIndex];
+    }, 2500);
+  }
+
+  stopLoadingMessages() {
+    if (this.loadingMessageInterval) {
+      clearInterval(this.loadingMessageInterval);
+      this.loadingMessageInterval = null;
+    }
+    this.currentLoadingMessage = '';
+  }
+
+  handleGenerate() {
+    this.runGeneration(null);
+  }
+
+  handleRevise() {
+    this.revisionPromptText = '';
+    this.showReviseModal = true;
+  }
+
+  handleRevisionPromptChange(event) {
+    this.revisionPromptText = event.detail?.value ?? event.target?.value ?? '';
+  }
+
+  handleCloseReviseModal() {
+    this.showReviseModal = false;
+    this.revisionPromptText = '';
+  }
+
+  handleBackdropClick() {
+    this.handleCloseReviseModal();
+  }
+
+  handleApplyRevision() {
+    const prompt = this.revisionPromptText?.trim() || '';
+    this.handleCloseReviseModal();
+    this.runGeneration(prompt);
+  }
+
+  runGeneration(revisionPrompt) {
+    if (!this.recordId) {
+      this.dispatchEvent(
+        new ShowToastEvent({
+          title: 'Error',
+          message: 'No case record available.',
+          variant: 'error',
+        })
+      );
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    if (!revisionPrompt) {
+      this.emailBody = '';
+      this.contactName = '';
+      this.contactEmail = '';
+    }
+    this.startLoadingMessages();
+
+    generateEmailResponse({
+      caseId: this.recordId,
+      revisionPrompt: revisionPrompt || null,
+    })
+      .then((result) => {
+        if (result.error) {
+          this.errorMessage = result.error;
+        } else {
+          this.emailBody = result.emailBody || '';
+          this.contactName = result.contactName || '';
+          this.contactEmail = result.contactEmail || '';
+          this.saveToCache();
+        }
+      })
+      .catch((error) => {
+        this.errorMessage =
+          error.body?.message || error.message || 'Failed to generate response.';
+        this.dispatchEvent(
+          new ShowToastEvent({
+            title: 'Error',
+            message: this.errorMessage,
+            variant: 'error',
+          })
+        );
+      })
+      .finally(() => {
+        this.isLoading = false;
+        this.stopLoadingMessages();
+      });
+  }
+
+  saveToCache() {
+    if (!this.recordId || !this.emailBody) return;
+    try {
+      const key = this.CACHE_KEY_PREFIX + this.recordId;
+      sessionStorage.setItem(key, JSON.stringify({
+        emailBody: this.emailBody,
+        contactName: this.contactName || '',
+        contactEmail: this.contactEmail || '',
+      }));
+    } catch (e) {
+      /* ignore storage errors */
+    }
+  }
+
+  getCachedResponse() {
+    if (!this.recordId) return null;
+    try {
+      const raw = sessionStorage.getItem(this.CACHE_KEY_PREFIX + this.recordId);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  handleShowCachedResponse() {
+    const cached = this.getCachedResponse();
+    if (!cached) return;
+    this.emailBody = cached.emailBody || '';
+    this.contactName = cached.contactName || '';
+    this.contactEmail = cached.contactEmail || '';
+    this.errorMessage = '';
+    this.dispatchEvent(
+      new ShowToastEvent({
+        title: 'Restored',
+        message: 'Showing last generated response.',
+        variant: 'success',
+      })
+    );
+  }
+
+  handleCopyToClipboard() {
+    const plainText = this.htmlToPlainTextWithBreaks(this.emailBody);
+    navigator.clipboard
+      .writeText(plainText)
+      .then(() => {
+        this.dispatchEvent(
+          new ShowToastEvent({
+            title: 'Copied',
+            message: 'Email copied to clipboard.',
+            variant: 'success',
+          })
+        );
+      })
+      .catch(() => {
+        this.dispatchEvent(
+          new ShowToastEvent({
+            title: 'Error',
+            message: 'Could not copy to clipboard.',
+            variant: 'error',
+          })
+        );
+      });
+  }
+
+  /**
+   * Converts HTML to plain text while preserving line breaks and paragraph spacing.
+   */
+  htmlToPlainTextWithBreaks(html) {
+    if (!html) return '';
+    const withBreaks = html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+      .replace(/<\/p>/gi, '\n\n')
+      .replace(/<\/div>/gi, '\n')
+      .replace(/<\/li>/gi, '\n');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = withBreaks;
+    return (tmp.textContent || tmp.innerText || '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  get isLoadingWithoutResult() {
+    return this.isLoading && !this.hasResult;
+  }
+
+  get isRevising() {
+    return this.isLoading && this.hasResult;
+  }
+
+  get resultWrapperClass() {
+    return 'result-wrapper' + (this.isRevising ? ' result-wrapper--revising' : '');
+  }
+
+  get showEmptyState() {
+    return !this.isLoading && !this.hasResult && !this.hasError;
+  }
+
+  get hasError() {
+    return Boolean(this.errorMessage);
+  }
+
+  get hasResult() {
+    return Boolean(this.emailBody);
+  }
+
+  get resultContentClass() {
+    return 'result-content' + (this.isRevising ? ' result-content--blurred' : '');
+  }
+
+  get contactInfo() {
+    return this.contactName || this.contactEmail;
+  }
+
+  get hasCachedResponse() {
+    const c = this.getCachedResponse();
+    return Boolean(c && c.emailBody);
+  }
+
+  /** Plain text for display - same as copy, so no extra line breaks. */
+  get emailBodyDisplay() {
+    return this.htmlToPlainTextWithBreaks(this.emailBody);
+  }
+}

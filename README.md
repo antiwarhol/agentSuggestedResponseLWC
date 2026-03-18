@@ -42,6 +42,14 @@ agentSuggestedResponseLWC/
 +-- README.md                                                           # This file
 ```
 
+## Getting started
+
+Clone the repository:
+```bash
+git clone https://github.com/dylandersen/agentSuggestedResponseLWC.git
+cd agentSuggestedResponseLWC
+```
+
 ## Deploy to your org
 
 ### Option 1: Salesforce CLI (recommended)

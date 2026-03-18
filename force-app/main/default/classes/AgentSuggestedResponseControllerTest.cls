@@ -1,12 +1,15 @@
 /**
- * @description Test class for AgentSuggestedResponseController
+ * @description Test class for AgentSuggestedResponseController.
+ * Note: Test data creation is wrapped in try/catch because some orgs have
+ * Case-triggered flows (e.g. SDO Service) that block DML in test context.
+ * Tests gracefully skip when data setup fails.
  */
 @isTest
 private class AgentSuggestedResponseControllerTest {
-  /**
-   * Attempt to create test Case with Contact. May fail in orgs with
-   * Case-triggered flows (e.g. SDO Service) that block insert in test context.
-   */
+
+  // ─── Test Data Setup ──────────────────────────────────────────────────
+
+  /** Creates Account -> Contact -> Case -> EmailMessage; returns Case Id or null on failure. */
   private static Id createTestCaseWithContact() {
     try {
       Account acc = new Account(Name = 'Test Account', Industry = 'Technology');
@@ -42,9 +45,7 @@ private class AgentSuggestedResponseControllerTest {
     }
   }
 
-  /**
-   * Attempt to create test Case without Contact.
-   */
+  /** Creates a standalone Case with no Contact; returns Case Id or null on failure. */
   private static Id createTestCaseWithoutContact() {
     try {
       Case c = new Case(
@@ -60,6 +61,9 @@ private class AgentSuggestedResponseControllerTest {
     }
   }
 
+  // ─── Tests ─────────────────────────────────────────────────────────────
+
+  /** Happy path: valid Case with Contact and EmailMessage should return a response. */
   @isTest
   static void testGenerateEmailResponse_success() {
     Id caseId = createTestCaseWithContact();
@@ -86,6 +90,7 @@ private class AgentSuggestedResponseControllerTest {
     }
   }
 
+  /** Null Case ID should return an error without calling the AI. */
   @isTest
   static void testGenerateEmailResponse_nullCaseId() {
     Test.startTest();
@@ -101,6 +106,7 @@ private class AgentSuggestedResponseControllerTest {
     System.assertEquals('Case ID is required.', result.error, 'Error message should match');
   }
 
+  /** Empty string Case ID should also be caught as invalid. */
   @isTest
   static void testGenerateEmailResponse_blankCaseId() {
     Test.startTest();
@@ -115,6 +121,7 @@ private class AgentSuggestedResponseControllerTest {
     System.assert(String.isNotBlank(result.error), 'Error should be set for blank case ID');
   }
 
+  /** Fake Case ID that doesn't exist should return a "not found" error. */
   @isTest
   static void testGenerateEmailResponse_invalidCaseId() {
     Test.startTest();
@@ -133,6 +140,7 @@ private class AgentSuggestedResponseControllerTest {
     );
   }
 
+  /** Case with no Contact should still generate a response (addresses "Hi there"). */
   @isTest
   static void testGenerateEmailResponse_caseWithoutContact() {
     Id caseId = createTestCaseWithoutContact();
@@ -158,6 +166,7 @@ private class AgentSuggestedResponseControllerTest {
     }
   }
 
+  /** Passing a revision prompt should regenerate the email with the extra instructions. */
   @isTest
   static void testGenerateEmailResponse_withRevisionPrompt() {
     Id caseId = createTestCaseWithContact();

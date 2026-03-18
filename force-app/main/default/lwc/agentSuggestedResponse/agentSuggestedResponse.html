@@ -1,4 +1,5 @@
 <template>
+  <!-- Main card: header with title, model picker + action buttons in the actions slot -->
   <lightning-card>
     <div slot="title">
       <div class="custom-header">
@@ -72,7 +73,7 @@
     </div>
 
     <div class="slds-p-around_medium">
-      <!-- Initial Loading State (full takeover - no result yet) -->
+      <!-- Loading State: full-screen spinner + rotating status messages (no prior result) -->
       <template lwc:if={isLoadingWithoutResult}>
         <div class="loading-container">
           <img src={agentforceIcon} alt="Agentforce" class="agentforce-icon" />
@@ -104,7 +105,7 @@
         </div>
       </template>
 
-      <!-- Result: Generated Email -->
+      <!-- Result: generated email body, contact info, copy button, and AI disclaimer -->
       <template lwc:if={hasResult}>
         <div class={resultWrapperClass}>
           <div class={resultContentClass}>
@@ -160,6 +161,7 @@
           </div>
         </div>
           </div>
+          <!-- Overlay spinner shown while revising (blurs the existing result underneath) -->
           <template lwc:if={isRevising}>
             <div class="revise-loading-overlay">
               <div class="revise-spinner" role="status" aria-label="Revising..."></div>
@@ -170,7 +172,7 @@
     </div>
   </lightning-card>
 
-  <!-- Revise Modal -->
+  <!-- Revise Modal: text area for the user to describe how to change the email -->
   <template lwc:if={showReviseModal}>
     <section
       role="dialog"

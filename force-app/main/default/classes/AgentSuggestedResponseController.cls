@@ -25,6 +25,7 @@ public with sharing class AgentSuggestedResponseController {
     }
 
     try {
+      // 1) Query the Case and related records (Contact, Account, Emails, Chatter, Comments)
       List<Case> caseList = queryCaseData(caseId);
       if (caseList.isEmpty()) {
         result.error = 'Case not found with ID: ' + caseId;
@@ -64,9 +65,11 @@ public with sharing class AgentSuggestedResponseController {
 
       caseData.caseComments = queryCaseComments(caseId);
 
+      // 2) Build the prompt from aggregated data and call the AI model
       String promptText = buildEmailPrompt(caseData, revisionPrompt);
       String emailBody = callModelsAPI(promptText, modelName);
 
+      // 3) Return the generated email or surface any error from the API
       if (String.isNotBlank(emailBody) && !emailBody.startsWith('<p>Error')) {
         result.emailBody = emailBody;
       } else {
@@ -89,6 +92,9 @@ public with sharing class AgentSuggestedResponseController {
     return result;
   }
 
+  // ─── Data Query Methods ──────────────────────────────────────────────
+
+  /** Fetches the Case record with key fields for prompt context. */
   private static List<Case> queryCaseData(String caseId) {
     return [
       SELECT
@@ -111,6 +117,7 @@ public with sharing class AgentSuggestedResponseController {
     ];
   }
 
+  /** Fetches the Contact associated with the Case (name, email, etc.). */
   private static List<Contact> queryContactData(String contactId) {
     return [
       SELECT Id, Name, FirstName, Email, Phone, Title
@@ -120,6 +127,7 @@ public with sharing class AgentSuggestedResponseController {
     ];
   }
 
+  /** Fetches the Account related to the Case for company context. */
   private static List<Account> queryAccountData(String accountId) {
     return [
       SELECT Id, Name, Type, Industry
@@ -129,6 +137,7 @@ public with sharing class AgentSuggestedResponseController {
     ];
   }
 
+  /** Retrieves up to 100 email messages on the Case, newest first. */
   private static List<EmailMessage> queryEmailMessages(String caseId) {
     try {
       return [
@@ -156,6 +165,7 @@ public with sharing class AgentSuggestedResponseController {
     }
   }
 
+  /** Retrieves up to 50 Chatter posts on the Case feed. */
   private static List<FeedItem> queryChatterPosts(String caseId) {
     try {
       return [
@@ -174,6 +184,7 @@ public with sharing class AgentSuggestedResponseController {
     }
   }
 
+  /** Retrieves up to 200 Chatter comments for the given feed item IDs. */
   private static List<FeedComment> queryChatterComments(Set<Id> feedItemIds) {
     try {
       return [
@@ -192,6 +203,7 @@ public with sharing class AgentSuggestedResponseController {
     }
   }
 
+  /** Retrieves up to 50 CaseComments on the Case. */
   private static List<CaseComment> queryCaseComments(String caseId) {
     try {
       return [
@@ -210,6 +222,14 @@ public with sharing class AgentSuggestedResponseController {
     }
   }
 
+  // ─── Prompt Construction ─────────────────────────────────────────────
+
+  /**
+   * Assembles all gathered Case data into a structured prompt for the AI model.
+   * Includes case details, contact/account info, email thread, Chatter posts/comments,
+   * and case comments. Applies truncation limits to keep the prompt within token bounds.
+   * If a revisionPrompt is provided, it's appended as an additional instruction.
+   */
   private static String buildEmailPrompt(CaseData caseData, String revisionPrompt) {
     List<String> promptParts = new List<String>();
     String runningUserName = UserInfo.getName();
@@ -348,10 +368,18 @@ public with sharing class AgentSuggestedResponseController {
     return String.join(promptParts, '');
   }
 
+  /** Returns the value or 'N/A' if blank — used to safely inject field values into the prompt. */
   private static String safeStr(String value) {
     return String.isNotBlank(value) ? value : 'N/A';
   }
 
+  // ─── AI Model Invocation ─────────────────────────────────────────────
+
+  /**
+   * Calls the Einstein AI Platform Models API with the constructed prompt.
+   * Falls back to Gemini 3.0 Flash if no model is specified.
+   * Returns the generated HTML email body, or an error message string.
+   */
   private static String callModelsAPI(String promptText, String selectedModel) {
     try {
       String resolvedModel = String.isNotBlank(selectedModel) ? selectedModel : 'sfdc_ai__DefaultVertexAIGemini30Flash';
@@ -383,6 +411,9 @@ public with sharing class AgentSuggestedResponseController {
     }
   }
 
+  // ─── Inner Classes ───────────────────────────────────────────────────
+
+  /** Aggregates all queried data related to a Case for prompt building. */
   private class CaseData {
     private Case caseRecord;
     private Contact contact;

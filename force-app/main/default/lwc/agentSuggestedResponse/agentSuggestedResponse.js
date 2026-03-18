@@ -6,6 +6,7 @@ import GEMINI_LOGO from '@salesforce/resourceUrl/Gemini';
 import OPENAI_LOGO from '@salesforce/resourceUrl/OpenAI';
 import CLAUDE_LOGO from '@salesforce/resourceUrl/Claude';
 
+// Available AI models shown in the model picker dropdown
 const MODELS = [
   { id: 'sfdc_ai__DefaultVertexAIGemini30Flash',          label: 'Gemini Flash 3.0', logoKey: 'gemini', premium: false },
   { id: 'sfdc_ai__DefaultVertexAIGeminiPro30',            label: 'Gemini Pro 3.0',   logoKey: 'gemini', premium: false },
@@ -15,6 +16,7 @@ const MODELS = [
   { id: 'sfdc_ai__DefaultBedrockAnthropicClaude45Opus',   label: 'Opus 4.5',         logoKey: 'claude', premium: true  }
 ];
 
+// Maps provider keys to their imported static resource logos
 const LOGO_MAP = {
   gemini: GEMINI_LOGO,
   openai: OPENAI_LOGO,
@@ -24,8 +26,9 @@ const LOGO_MAP = {
 const DEFAULT_MODEL = MODELS[0].id;
 
 export default class AgentSuggestedResponse extends LightningElement {
-  @api recordId;
+  @api recordId; // Case record ID injected by the record page
 
+  // ─── Component State ───────────────────────────────────────────────
   @track emailBody = '';
   @track contactName = '';
   @track contactEmail = '';
@@ -39,6 +42,7 @@ export default class AgentSuggestedResponse extends LightningElement {
 
   agentforceIcon = AGENTFORCE_ICON;
 
+  // Rotating status messages shown during AI generation
   loadingMessages = [
     'Analyzing case with Agentforce...',
     'Reviewing Chatter and emails...',
@@ -47,12 +51,15 @@ export default class AgentSuggestedResponse extends LightningElement {
   loadingMessageInterval = null;
   loadingMessageIndex = 0;
 
-  CACHE_KEY_PREFIX = 'agentSuggestedResponse_cache_';
+  CACHE_KEY_PREFIX = 'agentSuggestedResponse_cache_'; // sessionStorage key prefix per Case
 
   disconnectedCallback() {
     this.stopLoadingMessages();
   }
 
+  // ─── Loading Message Rotation ────────────────────────────────────────
+
+  /** Cycles through loading status messages every 2.5s while AI generates. */
   startLoadingMessages() {
     this.loadingMessageIndex = 0;
     this.currentLoadingMessage = this.loadingMessages[this.loadingMessageIndex];
@@ -73,10 +80,14 @@ export default class AgentSuggestedResponse extends LightningElement {
     this.currentLoadingMessage = '';
   }
 
+  // ─── Generate / Revise Handlers ─────────────────────────────────────
+
+  /** Initial generation — no revision prompt. */
   handleGenerate() {
     this.runGeneration(null);
   }
 
+  /** Opens the revision modal so the user can provide custom instructions. */
   handleRevise() {
     this.revisionPromptText = '';
     this.showReviseModal = true;
@@ -101,6 +112,11 @@ export default class AgentSuggestedResponse extends LightningElement {
     this.runGeneration(prompt);
   }
 
+  /**
+   * Core method: calls the Apex controller to generate (or revise) the email.
+   * Clears prior results on fresh generation; preserves them during revision
+   * so the user sees the old email with a loading overlay.
+   */
   runGeneration(revisionPrompt) {
     if (!this.recordId) {
       this.dispatchEvent(
@@ -153,6 +169,10 @@ export default class AgentSuggestedResponse extends LightningElement {
         this.stopLoadingMessages();
       });
   }
+
+  // ─── Session Cache ──────────────────────────────────────────────────
+  // Persists the last generated response per Case in sessionStorage so it
+  // survives tab navigation within the same browser session.
 
   saveToCache() {
     if (!this.recordId || !this.emailBody) return;
@@ -236,7 +256,8 @@ export default class AgentSuggestedResponse extends LightningElement {
       .trim();
   }
 
-  // ─── Model Picker ──────────────────────────────────────
+  // ─── Model Picker ──────────────────────────────────────────────────
+  // Dropdown that lets the user switch between AI models (Gemini, GPT, Claude).
 
   get modelOptions() {
     return MODELS.map((m) => ({
@@ -283,10 +304,14 @@ export default class AgentSuggestedResponse extends LightningElement {
     this.isModelPickerOpen = false;
   }
 
+  // ─── Computed Getters for Template Rendering ─────────────────────────
+
+  /** True when generating for the first time (no prior result to show). */
   get isLoadingWithoutResult() {
     return this.isLoading && !this.hasResult;
   }
 
+  /** True when revising — shows the old email blurred with a spinner overlay. */
   get isRevising() {
     return this.isLoading && this.hasResult;
   }

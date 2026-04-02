@@ -265,7 +265,7 @@ export default class AgentSuggestedResponse extends LightningElement {
       logo: LOGO_MAP[m.logoKey],
       isActive: m.id === this.selectedModelId,
       itemClass: 'model-item' + (m.id === this.selectedModelId ? ' model-item-active' : ''),
-      logoClass: 'model-logo' + (m.logoKey === 'openai' ? ' model-logo-openai' : '')
+      logoClass: 'model-logo'
     }));
   }
 
@@ -279,9 +279,7 @@ export default class AgentSuggestedResponse extends LightningElement {
   }
 
   get selectedModelLogoClass() {
-    const model = MODELS.find((m) => m.id === this.selectedModelId);
-    const key = model ? model.logoKey : MODELS[0].logoKey;
-    return 'model-btn-logo' + (key === 'openai' ? ' model-btn-logo-openai' : '');
+    return 'model-btn-logo';
   }
 
   handleModelPickerToggle(event) {
